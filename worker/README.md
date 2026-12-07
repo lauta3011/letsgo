@@ -33,7 +33,7 @@ npx wrangler dev
 | `LLM_API_KEY`     | Worker secret (never committed)       | required                       |
 | `NVIDIA_MODEL`    | `wrangler.toml` `[vars]` or dashboard | `nvidia/nemotron-3.5-bolt-e4b` |
 | `DAILY_CHAT_LIMIT`| `wrangler.toml` `[vars]`              | `200`                          |
-| `ALLOWED_ORIGINS` | optional comma-separated additions    | GitHub Pages + localhost       |
+| `ALLOWED_ORIGINS` | optional comma-separated additions    | GitHub Pages, Azure, localhost |
 
 ## Abuse protection (all on the free plan)
 

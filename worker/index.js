@@ -5,6 +5,7 @@ const DEFAULT_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
 
 const DEFAULT_ORIGINS = [
   "https://lauta3011.github.io",
+  "https://red-field-0a7ed430f.4.azurestaticapps.net/",
   "http://localhost:4321",
   "http://127.0.0.1:4321",
 ];
