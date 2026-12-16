@@ -5,7 +5,7 @@ const DEFAULT_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
 
 const DEFAULT_ORIGINS = [
   "https://lauta3011.github.io",
-  "https://red-field-0a7ed430f.4.azurestaticapps.net/",
+  "https://red-field-0a7ed430f.4.azurestaticapps.net",
   "http://localhost:4321",
   "http://127.0.0.1:4321",
 ];
@@ -59,12 +59,16 @@ function jsonResponse(body, status, origin) {
   return new Response(JSON.stringify(body), { status, headers });
 }
 
+function normalizeOrigin(origin) {
+  return origin.trim().replace(/\/+$/, "").toLowerCase();
+}
+
 function allowedOrigins(env) {
   const extra = (env.ALLOWED_ORIGINS || "")
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  return new Set([...DEFAULT_ORIGINS, ...extra]);
+  return new Set([...DEFAULT_ORIGINS, ...extra].map(normalizeOrigin));
 }
 
 function isLocalOrigin(origin) {
@@ -208,8 +212,9 @@ export class DailyBudget {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
+    const normalizedOrigin = normalizeOrigin(origin);
     const allowed = allowedOrigins(env);
-    const isAllowedOrigin = allowed.has(origin) || isLocalOrigin(origin);
+    const isAllowedOrigin = allowed.has(normalizedOrigin) || isLocalOrigin(origin);
     const corsOrigin = isAllowedOrigin ? origin : undefined;
 
     if (request.method === "GET") {

@@ -11,6 +11,6 @@ export default defineConfig({
   integrations: [react(), tailwind()],
   site: isGitHubPages
     ? 'https://lauta3011.github.io'
-    : 'https://lively-ocean-0e7ae240f.3.azurestaticapps.net',
+    : 'https://red-field-0a7ed430f.4.azurestaticapps.net',
   base: isGitHubPages ? '/letsgo/' : '/',
 });
