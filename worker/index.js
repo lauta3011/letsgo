@@ -2,6 +2,11 @@ import CV from "../my-cv.md";
 
 const NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
 const DEFAULT_MODEL = "nvidia/nemotron-3.5-bolt-e4b";
+const FALLBACK_MODELS = [
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "meta/llama-4-maverick-17b-128e-instruct",
+];
 
 const DEFAULT_ORIGINS = [
   "https://lauta3011.github.io",
@@ -269,41 +274,52 @@ export default {
       return tooManyRequests(origin, retryAfter, "Daily chat limit reached");
     }
 
-    const upstream = await fetch(NVIDIA_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "text/event-stream",
-        Authorization: `Bearer ${env.LLM_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: env.NVIDIA_MODEL || DEFAULT_MODEL,
-        messages: [
-          { role: "system", content: buildSystemPrompt(CV) },
-          ...messages,
-        ],
-        temperature: 0.3,
-        top_p: 0.9,
-        max_tokens: 700,
-        stream: true,
-      }),
-    });
+    const models = [
+      env.NVIDIA_MODEL || DEFAULT_MODEL,
+      ...FALLBACK_MODELS,
+    ].filter((model, index, all) => all.indexOf(model) === index);
 
-    if (!upstream.ok || !upstream.body) {
+    let lastFailure = "";
+
+    for (const model of models) {
+      const upstream = await fetch(NVIDIA_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+          Authorization: `Bearer ${env.LLM_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: buildSystemPrompt(CV) },
+            ...messages,
+          ],
+          temperature: 0.3,
+          top_p: 0.9,
+          max_tokens: 700,
+          stream: true,
+        }),
+      });
+
+      if (upstream.ok && upstream.body) {
+        return new Response(upstream.body, {
+          status: 200,
+          headers: {
+            ...corsHeaders(origin),
+            "Content-Type": "text/event-stream; charset=utf-8",
+            "Cache-Control": "no-cache, no-transform",
+            "X-Accel-Buffering": "no",
+          },
+        });
+      }
+
       const detail = await upstream.text().catch(() => "");
-      console.error("NVIDIA request failed", upstream.status, detail.slice(0, 500));
-      if (env.DAILY_BUDGET) await releaseDailyBudget(env);
-      return jsonResponse({ error: "LLM request failed" }, 502, corsOrigin);
+      lastFailure = `${model}: ${upstream.status} ${detail.slice(0, 500)}`;
+      console.error("NVIDIA request failed", lastFailure);
     }
 
-    return new Response(upstream.body, {
-      status: 200,
-      headers: {
-        ...corsHeaders(origin),
-        "Content-Type": "text/event-stream; charset=utf-8",
-        "Cache-Control": "no-cache, no-transform",
-        "X-Accel-Buffering": "no",
-      },
-    });
+    if (env.DAILY_BUDGET) await releaseDailyBudget(env);
+    return jsonResponse({ error: "LLM request failed" }, 502, corsOrigin);
   },
 };

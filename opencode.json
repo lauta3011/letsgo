@@ -4,7 +4,7 @@
     "servers": {
       "playwright": {
         "type": "local",
-        "command": ["npx", "@playwright/mcp@latest"]
+        "command": ["npx", "-y", "@playwright/mcp@0.0.87"]
       },
       "github": {
         "type": "remote",
